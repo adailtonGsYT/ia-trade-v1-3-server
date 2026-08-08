@@ -1,0 +1,52 @@
+
+<!doctype html><html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>IA Trade v1.3 Server Edition</title>
+<style>
+body{margin:0;background:#061017;color:#eefaff;font-family:Arial,sans-serif}.app{max-width:760px;margin:auto;padding:14px}.card{background:#0b1922;border:1px solid #1e4254;border-radius:16px;padding:14px;margin-bottom:11px}
+h1{margin:0}.green{color:#36e879}.red{color:#ff5265}.blue{color:#42bdff}.yellow{color:#ffd54a}.muted{color:#8ca8b7;font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stat{background:#091820;border:1px solid #173948;border-radius:11px;padding:10px}.lab{font-size:9px;color:#8ca8b7}.val{font-size:18px;font-weight:900;margin-top:4px}
+button{width:100%;border:none;border-radius:11px;padding:13px;font-weight:900}.go{background:#36e879;color:#04140a}.stop{background:#ff5265;color:white}.secondary{background:#17303d;color:white}
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.config{display:grid;grid-template-columns:1fr 1fr;gap:8px}select,input{width:100%;background:#071218;color:white;border:1px solid #26536a;border-radius:9px;padding:9px}
+table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:8px 4px;border-bottom:1px solid #18313e;text-align:center}.history{max-height:280px;overflow:auto}
+@media(min-width:600px){.grid{grid-template-columns:repeat(4,1fr)}}
+</style></head><body><div class="app">
+<div class="card"><h1>🤖 IA Trade <span class="blue">v1.3 Server</span></h1><div class="green"><b>RODA NO SERVIDOR MESMO COM CELULAR FECHADO</b></div><div class="muted">Demo/simulação. Sem dinheiro real.</div></div>
+
+<div class="card"><div class="config">
+<div><div class="lab">Estratégia</div><select id="strategy"><option>IA Fusion</option><option>IA SMC</option><option>IA Trend</option><option>IA Scalper</option></select></div>
+<div><div class="lab">Ativo</div><select id="asset"><option>XAUUSD Demo</option><option>EURUSD Demo</option><option>BTCUSD Demo</option><option>SPY Demo</option></select></div>
+<div><div class="lab">Capital inicial</div><input id="capital" type="number" value="100"></div>
+<div><div class="lab">Risco/operação %</div><input id="risk" type="number" value="1" step=".1"></div>
+</div><div class="controls" style="margin-top:10px"><button class="go" onclick="start()">▶ Iniciar</button><button class="stop" onclick="stop()">■ Parar</button><button class="secondary" onclick="reset()">↻ Resetar</button></div></div>
+
+<div class="grid">
+<div class="stat"><div class="lab">Saldo</div><div id="bal" class="val green">--</div></div>
+<div class="stat"><div class="lab">P/L</div><div id="pl" class="val">--</div></div>
+<div class="stat"><div class="lab">WIN</div><div id="wins" class="val green">0</div></div>
+<div class="stat"><div class="lab">LOSS</div><div id="losses" class="val red">0</div></div>
+<div class="stat"><div class="lab">Assertividade</div><div id="acc" class="val blue">0%</div></div>
+<div class="stat"><div class="lab">Operações</div><div id="ops" class="val yellow">0</div></div>
+<div class="stat"><div class="lab">Sinal</div><div id="sig" class="val">WAIT</div></div>
+<div class="stat"><div class="lab">Drawdown</div><div id="dd" class="val red">0%</div></div>
+</div>
+
+<div class="card"><b>📋 Últimas operações</b><div class="history"><table><thead><tr><th>Hora</th><th>Ação</th><th>Resultado</th><th>P/L</th><th>Saldo</th></tr></thead><tbody id="hist"></tbody></table></div></div>
+</div>
+<script>
+async function api(path,opt={}){let r=await fetch(path,opt);return r.json()}
+async function refresh(){
+ let s=await api('/api/status');
+ document.getElementById('bal').textContent='$'+s.balance.toFixed(2);
+ document.getElementById('pl').textContent=(s.profit>=0?'+':'')+'$'+s.profit.toFixed(2);
+ document.getElementById('pl').className='val '+(s.profit>=0?'green':'red');
+ document.getElementById('wins').textContent=s.wins;document.getElementById('losses').textContent=s.losses;
+ document.getElementById('acc').textContent=s.accuracy+'%';document.getElementById('ops').textContent=s.operations;
+ document.getElementById('sig').textContent=s.signal+' '+s.confidence+'%';document.getElementById('dd').textContent=s.max_drawdown+'%';
+ let t=await api('/api/trades');document.getElementById('hist').innerHTML=t.map(x=>`<tr><td>${x.ts.slice(11,19)}</td><td>${x.side}</td><td class="${x.result==='WIN'?'green':'red'}">${x.result}</td><td>${x.pnl>=0?'+':''}${x.pnl.toFixed(2)}</td><td>${x.balance.toFixed(2)}</td></tr>`).join('');
+}
+async function start(){await api('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({strategy:strategy.value,asset:asset.value,risk_pct:+risk.value})});refresh()}
+async function stop(){await api('/api/stop',{method:'POST'});refresh()}
+async function reset(){await api('/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({capital:+capital.value})});refresh()}
+setInterval(refresh,1500);refresh();
+</script></body></html>
